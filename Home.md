@@ -98,7 +98,7 @@ external_components:
     components: [ madoka, ble_client ]
 ```
 
-> Le composant `ble_client` inclus est une version corrigée compatible ESPHome 2025.10.0+.
+> Le composant `ble_client` inclus est une version corrigée compatible ESPHome 2025.10.0+, testé et validé sur ESPHome 2026.4 (v2.1.1+).
 
 ### Config complète (M5Stack Atom Lite)
 
@@ -263,6 +263,7 @@ Problème | Solution
 Pairing échoue (erreur 0x52) | Sur ESP32-S3 : vérifiez `esp32_ble: io_capability: display_yes_no`
 2ème thermostat ne se connecte pas | Normal, connexions séquentielles — attendez le pairing du 1er
 `AttributeError: consume_connection_slots` | Utilisez le `ble_client` corrigé inclus dans le repo
+Warnings `register_action() is missing synchronous=` ou `-Wdeprecated-declarations` | Mettez à jour vers **v2.1.1** — tous ces warnings sont supprimés
 
 ---
 
