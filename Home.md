@@ -1,68 +1,68 @@
-Les Madoka BRC1H sont des thermostats muraux design de Daikin, contrôlables uniquement via l'app mobile Daikin (Bluetooth). Pas de Wi-Fi, pas de cloud officiel exploitable. Cette intégration permet de les piloter directement depuis HA.
+The Daikin Madoka BRC1H are wall-mounted thermostats controllable only via the Daikin mobile app over Bluetooth. No Wi-Fi, no usable official cloud. This integration lets you control them directly from Home Assistant.
 
-**Deux approches possibles :**
-- **Intégration custom HA** — connexion Bluetooth directe depuis le serveur HA
-- **Composant ESPHome** — un ESP32 sert de proxy Bluetooth (placement libre)
+**Two approaches:**
+- **HA custom integration** — direct Bluetooth connection from the HA server
+- **ESPHome component** — an ESP32 acts as a Bluetooth proxy (flexible placement)
 
-## Fonctionnalités
+## Features
 
-- Contrôle complet : **mode** (chaud, froid, auto, ventilation, déshumidification), **température de consigne**, **vitesse ventilateur**
-- Lecture de la **température ambiante** (sensor dédié)
-- Modes ventilateur : Auto, Low, Mid, High
-- Plage de température : 16°C - 32°C
-- Reconnexion automatique en cas de déconnexion BLE
-- Compatible **ESP32** et **ESP32-S3** (M5Stack Atom Lite / Atom S3 Lite)
+- Full control: **mode** (heat, cool, auto, fan only, dry), **target temperature**, **fan speed**
+- **Ambient temperature** sensor
+- Fan modes: Auto, Low, Mid, High
+- Temperature range: 16°C – 32°C
+- Automatic reconnection on BLE disconnect
+- Compatible with **ESP32** and **ESP32-S3** (M5Stack Atom Lite / Atom S3 Lite)
 
 ---
 
-## Option 1 : Intégration Custom HA (Bluetooth direct)
+## Option 1: HA Custom Integration (direct Bluetooth)
 
-### Prérequis
+### Requirements
 
-- Home Assistant avec accès Bluetooth (adaptateur USB BLE si besoin)
-- Si HA tourne en Docker : accès DBUS obligatoire (voir plus bas)
-- Le thermostat doit être à portée Bluetooth du serveur HA (~10m)
+- Home Assistant with Bluetooth access (USB BLE adapter if needed)
+- If HA runs in Docker: DBUS access required (see below)
+- Thermostat must be within Bluetooth range of the HA server (~10 m)
 
-> :warning: **Note (mars 2026)** : la librairie `pymadoka` utilise `from bleak import discover`, une fonction supprimée depuis bleak 0.20. Les versions récentes de HA embarquent une version de bleak incompatible. Si vous tombez sur `cannot import name 'discover' from 'bleak'`, passez directement à **l'option 2 (ESPHome)** qui fonctionne sans problème de dépendances.
+> :warning: **Note (March 2026):** the `pymadoka` library uses `from bleak import discover`, a function removed since bleak 0.20. Recent HA versions ship an incompatible bleak version. If you hit `cannot import name 'discover' from 'bleak'`, switch to **Option 2 (ESPHome)** — it works without dependency issues.
 
 ### Installation
 
-1. Téléchargez le dossier depuis le [repo GitHub](https://github.com/dasimon135/daikin_madoka/tree/main)
-2. Copiez-le dans `custom_components/daikin_madoka/` de votre config HA
-3. Redémarrez Home Assistant
+1. Download the folder from the [GitHub repo](https://github.com/dasimon135/daikin_madoka/tree/main)
+2. Copy it to `custom_components/daikin_madoka/` in your HA config directory
+3. Restart Home Assistant
 
-Via le terminal HA (SSH) en une ligne :
+Via the HA terminal (SSH) in one line:
 
 ```
 cd /config/custom_components && mkdir -p daikin_madoka && cd daikin_madoka && wget -q https://github.com/dasimon135/daikin_madoka/archive/main.zip && unzip -q main.zip && cp daikin_madoka-main/{__init__,climate,config_flow,const,sensor}.py daikin_madoka-main/{manifest,strings}.json . && cp -r daikin_madoka-main/translations . && rm -rf daikin_madoka-main main.zip
 ```
 
-### Appairage Bluetooth (obligatoire)
+### Bluetooth pairing (required)
 
 ```
 bluetoothctl
 agent KeyboardDisplay
-remove <MAC_DU_BRC1H>
+remove <BRC1H_MAC_ADDRESS>
 scan on
 scan off
-pair <MAC_DU_BRC1H>
+pair <BRC1H_MAC_ADDRESS>
 ```
 
-> :warning: Confirmez rapidement sur le thermostat après `pair`, sinon le pairing expire.
+> :warning: Confirm on the thermostat quickly after `pair` — the pairing request expires after a few seconds.
 
-### Configuration dans HA
+### Configuration in HA
 
-Allez dans **Paramètres → Intégrations → Ajouter → Daikin Madoka** et renseignez :
-- Adresse MAC Bluetooth du BRC1H
-- Nom de l'adaptateur Bluetooth (généralement `hci0`)
+Go to **Settings → Integrations → Add → Daikin Madoka** and fill in:
+- Bluetooth MAC address of the BRC1H
+- Bluetooth adapter name (usually `hci0`)
 
-Deux entités sont créées :
-- **Climate** : contrôle complet (mode, température, ventilateur)
-- **Sensor** : température ambiante
+Two entities are created:
+- **Climate**: full control (mode, temperature, fan)
+- **Sensor**: ambient temperature
 
-### Docker / VM : configuration DBUS
+### Docker / VM: DBUS configuration
 
-Si HA tourne dans Docker, ajoutez dans `docker-compose.yml` :
+If HA runs in Docker, add to `docker-compose.yml`:
 
 ```yaml
 volumes:
@@ -72,25 +72,25 @@ privileged: true
 
 ---
 
-## Option 2 : Proxy ESP32 via ESPHome (recommandé)
+## Option 2: ESP32 proxy via ESPHome (recommended)
 
-C'est l'approche que j'utilise au quotidien. Un **M5Stack Atom Lite** (ou tout ESP32) placé à proximité du thermostat sert de proxy Bluetooth.
+This is the approach used daily in this project. An **M5Stack Atom Lite** (or any ESP32) placed near the thermostat acts as a Bluetooth proxy.
 
-### Avantages
-- Pas besoin que le serveur HA soit à portée Bluetooth
-- Fonctionne parfaitement en Docker/VM sans DBUS
-- Un seul ESP32 peut gérer **plusieurs thermostats**
-- Fiabilité excellente avec reconnexion automatique
+### Advantages
+- HA server doesn't need to be within Bluetooth range
+- Works perfectly in Docker/VM without DBUS
+- A single ESP32 can handle **multiple thermostats**
+- Excellent reliability with automatic reconnection
 
-### Matériel testé
+### Tested hardware
 
-Plateforme | Chip | Statut
+Platform | Chip | Status
 --- | --- | ---
 M5Stack Atom Lite | ESP32 | :white_check_mark:
 M5Stack Atom S3 Lite | ESP32-S3 | :white_check_mark:
-ESP32 DevKit générique | ESP32 | :white_check_mark:
+Generic ESP32 DevKit | ESP32 | :white_check_mark:
 
-### Installation des composants
+### Component installation
 
 ```yaml
 external_components:
@@ -98,9 +98,9 @@ external_components:
     components: [ madoka, ble_client ]
 ```
 
-> Le composant `ble_client` inclus est une version corrigée compatible ESPHome 2025.10.0+, testé et validé sur ESPHome 2026.4 (v2.1.1+).
+> The bundled `ble_client` component is a patched version compatible with ESPHome 2025.10.0+, tested and validated on ESPHome 2026.4 (v2.1.1+).
 
-### Config complète (M5Stack Atom Lite)
+### Full config (M5Stack Atom Lite)
 
 ```yaml
 substitutions:
@@ -133,29 +133,29 @@ external_components:
     components: [ madoka, ble_client ]
 
 esp32_ble_tracker:
-  id: ble_tracker      # nécessaire pour le switch de ré-appairage (voir plus bas)
+  id: ble_tracker      # required for the re-pairing switch (see below)
   max_connections: 2
 
 bluetooth_proxy:
   active: false
 
 ble_client:
-  - mac_address: "F0:B3:1E:87:AF:FE"   # Votre MAC Madoka
-    id: madoka_salon
+  - mac_address: "F0:B3:1E:87:AF:FE"   # Your Madoka MAC
+    id: madoka_living
     on_disconnect:
       then:
-        - ble_client.connect: madoka_salon
+        - ble_client.connect: madoka_living
 
 climate:
   - platform: madoka
-    name: "Madoka Salon"
-    ble_client_id: madoka_salon
+    name: "Madoka Living Room"
+    ble_client_id: madoka_living
     update_interval: 15s
 ```
 
-### Config ESP32-S3 (M5Stack Atom S3 Lite)
+### ESP32-S3 config (M5Stack Atom S3 Lite)
 
-Ajoutez ou remplacez le bloc `esp32` par :
+Replace or add the `esp32` block:
 
 ```yaml
 esp32:
@@ -168,62 +168,62 @@ esp32:
       CONFIG_BT_BLE_50_FEATURES_SUPPORTED: y
       CONFIG_BT_BLE_42_FEATURES_SUPPORTED: y
 
-# OBLIGATOIRE pour le pairing Madoka sur ESP32-S3
+# REQUIRED for Madoka pairing on ESP32-S3
 esp32_ble:
   io_capability: display_yes_no
 ```
 
-### Processus de pairing (ESP32)
+### Pairing process (ESP32)
 
-1. Flashez la config et ouvrez les logs ESPHome
-2. Un **code à 6 chiffres** s'affiche dans les logs — le même s'affiche sur le Madoka
-3. **Confirmez sur le thermostat** (bouton OK)
-4. Les connexions suivantes sont automatiques (bonding enregistré)
+1. Flash the config and open the ESPHome logs
+2. A **6-digit code** appears in the logs — the same code is shown on the Madoka
+3. **Confirm on the thermostat** (OK button)
+4. Subsequent connections are automatic (bonding stored)
 
-### Plusieurs thermostats
+### Multiple thermostats
 
-Un seul ESP32 peut gérer 2 thermostats simultanément (`max_connections: 2`) :
+A single ESP32 can handle 2 thermostats simultaneously (`max_connections: 2`):
 
 ```yaml
 ble_client:
   - mac_address: "F0:B3:1E:87:AF:FE"
-    id: madoka_salon
+    id: madoka_living
     on_disconnect:
       then:
-        - ble_client.connect: madoka_salon
+        - ble_client.connect: madoka_living
   - mac_address: "1C:54:9E:90:E3:0E"
-    id: madoka_chambre
+    id: madoka_bedroom
     on_disconnect:
       then:
-        - ble_client.connect: madoka_chambre
+        - ble_client.connect: madoka_bedroom
 
 climate:
   - platform: madoka
-    name: "Madoka Salon"
-    ble_client_id: madoka_salon
+    name: "Madoka Living Room"
+    ble_client_id: madoka_living
     update_interval: 15s
   - platform: madoka
-    name: "Madoka Chambre"
-    ble_client_id: madoka_chambre
+    name: "Madoka Bedroom"
+    ble_client_id: madoka_bedroom
     update_interval: 15s
 ```
 
 ---
 
-## Astuce : reprendre la main avec le téléphone (ré-appairage)
+## Tip: reclaiming the thermostat for your phone (re-pairing)
 
-> Merci à @Quev1n pour avoir trouvé et partagé cette solution ! :clap:
+> Thanks to @Quev1n for finding and sharing this solution! :clap:
 
-**Problème** : quand on supprime les appairages sur le Madoka pour se reconnecter avec l'application téléphone, l'ESP32 tente de se reconnecter en boucle et empêche le téléphone de s'appairer à nouveau.
+**Problem**: when you delete pairings on the Madoka to reconnect with the phone app, the ESP32 keeps trying to reconnect and blocks the phone from pairing.
 
-**Solution** : un switch dans Home Assistant pour couper temporairement le scan BLE.
+**Solution**: a switch in Home Assistant to temporarily stop the BLE scan.
 
-Ajoutez ces blocs à votre config YAML (le `id: ble_tracker` sur `esp32_ble_tracker` est requis, comme dans la config ci-dessus) :
+Add these blocks to your YAML config (the `id: ble_tracker` on `esp32_ble_tracker` is required, as shown in the config above):
 
 ```yaml
 switch:
   - platform: template
-    name: "Proxy Madoka Actif"
+    name: "Madoka Proxy Active"
     id: proxy_enabled
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
@@ -235,47 +235,45 @@ switch:
 script:
   - id: stop_ble
     then:
-      - logger.log: "Arret BLE"
+      - logger.log: "Stopping BLE"
       - lambda: |-
           id(ble_tracker).stop_scan();
 
   - id: start_ble
     then:
-      - logger.log: "Demarrage BLE"
+      - logger.log: "Starting BLE"
       - lambda: |-
           id(ble_tracker).start_scan();
 ```
 
-**Procédure :**
-1. Dans HA, passez le switch **"Proxy Madoka Actif"** sur **OFF**
-2. Appairez votre téléphone avec le Madoka et faites vos modifications
-3. Repassez le switch sur **ON** — l'ESP32 se reconnecte automatiquement
+**Procedure:**
+1. In HA, turn the **"Madoka Proxy Active"** switch **OFF**
+2. Pair your phone with the Madoka and make your changes
+3. Turn the switch back **ON** — the ESP32 reconnects automatically
 
 ---
 
-## Dépannage
+## Troubleshooting
 
-Problème | Solution
+Problem | Solution
 --- | ---
-`cannot import name 'discover' from 'bleak'` | bleak trop récent, passez à l'option ESPHome
-"device not found" | Thermostat connecté à un autre appareil, déconnectez-le d'abord
-"cannot connect" | DBUS non disponible (Docker) ou adaptateur BT absent
-Pairing échoue (erreur 0x52) | Sur ESP32-S3 : vérifiez `esp32_ble: io_capability: display_yes_no`
-2ème thermostat ne se connecte pas | Normal, connexions séquentielles — attendez le pairing du 1er
-`AttributeError: consume_connection_slots` | Utilisez le `ble_client` corrigé inclus dans le repo
-Warnings `register_action() is missing synchronous=` ou `-Wdeprecated-declarations` | Mettez à jour vers **v2.1.1** — tous ces warnings sont supprimés
+`cannot import name 'discover' from 'bleak'` | bleak too recent — switch to the ESPHome option
+"device not found" | Thermostat connected to another device — disconnect it first
+"cannot connect" | DBUS not available (Docker) or no BT adapter found
+Pairing fails (error 0x52) | On ESP32-S3: check `esp32_ble: io_capability: display_yes_no`
+2nd thermostat won't connect | Normal — connections are sequential, wait for the 1st to pair
+`AttributeError: consume_connection_slots` | Use the patched `ble_client` bundled in this repo
+`register_action() is missing synchronous=` or `-Wdeprecated-declarations` warnings | Update to **v2.1.1** — all these warnings are resolved
 
 ---
 
-## Crédits
+## Credits
 
-- Intégration HA originale : [@mduran80](https://github.com/mduran80) / pymadoka
-- Composant ESPHome madoka : [Petapton/esphome](https://github.com/Petapton/esphome)
-- Correctifs de compatibilité ESPHome 2025.10+ et support ESP32-S3 : ce repo
-- Astuce switch de ré-appairage BLE : @Quev1n
+- Original HA integration: [@mduran80](https://github.com/mduran80) / pymadoka
+- ESPHome madoka component: [Petapton/esphome](https://github.com/Petapton/esphome)
+- ESPHome 2025.10+ compatibility fixes and ESP32-S3 support: this repo
+- Re-pairing BLE switch tip: @Quev1n
 
 ---
 
-**GitHub** : https://github.com/dasimon135/daikin_madoka (branche `main`)
-
-Si ça vous intéresse ou si vous avez des Madoka chez vous, n'hésitez pas à tester et à faire des retours ! :blush:
+**GitHub**: https://github.com/dasimon135/daikin_madoka (branch `main`)
